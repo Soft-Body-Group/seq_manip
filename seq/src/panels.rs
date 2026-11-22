@@ -149,7 +149,10 @@ pub fn info(ui: &mut Ui, app: &mut Seq) {
     if matches!(r.kind, Kind::Sequence | Kind::File) {
         app.want_info(r.id);
     }
-    egui::Grid::new("seq.info").num_columns(2).spacing([10.0, 4.0]).striped(true).show(ui, |ui| {
+    // A finite column width makes the grid wrap its text (a long path wraps
+    // instead of pushing the panel wider, which squeezed the browser every
+    // time a thumbnail was clicked).
+    egui::Grid::new("seq.info").num_columns(2).spacing([10.0, 4.0]).striped(true).max_col_width(ui.available_width()).show(ui, |ui| {
         match app.info.get(&r.id) {
             Some(Ok(i)) => {
                 kv(ui, "Format", i.format.clone());
