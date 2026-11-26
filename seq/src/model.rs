@@ -73,6 +73,9 @@ pub struct Row {
 
 pub const IMAGE_EXTS: &str = "exr,png,jpg,jpeg,tif,tiff,gif,bmp,webp,dpx";
 pub const MOVIE_EXTS: &str = "mov,mp4,m4v,avi,mkv,webm,mxf";
+/// Sound files: their own Filters category, so a host that takes them
+/// (Scrub) shows them without turning on every other file.
+pub const AUDIO_EXTS: &str = "wav,mp3,aif,aiff,flac,m4a,aac,ogg,opus,wma,caf";
 
 pub fn ext_of(name: &str) -> String {
     Path::new(name).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
@@ -189,6 +192,7 @@ impl Row {
             Kind::Directory => Category::Folder,
             Kind::File if in_list(&self.ext(), movie_exts) => Category::Movie,
             Kind::File if in_list(&self.ext(), image_exts) => Category::Image,
+            Kind::File if in_list(&self.ext(), AUDIO_EXTS) => Category::Audio,
             _ => Category::OtherFile,
         }
     }
@@ -204,16 +208,18 @@ pub enum Category {
     OtherFile,
     Folder,
     Hidden,
+    Audio,
 }
 
 impl Category {
-    pub const ALL: [Category; 7] = [Category::ImageSeq, Category::OtherSeq, Category::Movie, Category::Image, Category::OtherFile, Category::Folder, Category::Hidden];
+    pub const ALL: [Category; 8] = [Category::ImageSeq, Category::OtherSeq, Category::Movie, Category::Image, Category::Audio, Category::OtherFile, Category::Folder, Category::Hidden];
     pub fn label(self) -> &'static str {
         match self {
             Category::ImageSeq => "image sequences",
             Category::OtherSeq => "other sequences",
             Category::Movie => "movies",
             Category::Image => "image files",
+            Category::Audio => "audio files",
             Category::OtherFile => "other files",
             Category::Folder => "folders",
             Category::Hidden => "hidden files",

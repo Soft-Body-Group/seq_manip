@@ -112,4 +112,24 @@ mod tests {
         assert_eq!(nth_frame(1, &m, 7), 11);
         assert_eq!(nth_frame(1, &m, 8), 12);
     }
+
+    #[test]
+    fn sound_files_are_their_own_category_and_old_prefs_show_it() {
+        use crate::model::{Category, Kind, Life, Row, IMAGE_EXTS, MOVIE_EXTS};
+        let row = |name: &str| Row { id: 1, kind: Kind::File, life: Life::Unchanged, hidden: false, seq: None, name: name.into(), path: format!("/d/{name}").into(), dir: "/d".into(), pending: None, conflicts: vec![], broken: None, meta: None };
+        for n in ["a.wav", "B.MP3", "c.flac"] {
+            assert_eq!(row(n).category(IMAGE_EXTS, MOVIE_EXTS), Category::Audio, "{n}");
+        }
+        assert_eq!(row("x.zip").category(IMAGE_EXTS, MOVIE_EXTS), Category::OtherFile);
+        // Prefs saved before the category, showing movies only: audio joins.
+        let old: crate::prefs::Prefs = serde_json::from_str(r#"{"shown":["Movie"]}"#).unwrap();
+        let p = old.upgraded();
+        assert!(p.shown.contains(&Category::Audio) && p.shown.contains(&Category::Movie) && !p.shown.contains(&Category::OtherFile));
+        // Switched off afterwards, it stays off.
+        let mut q = p.clone();
+        q.shown.remove(&Category::Audio);
+        assert!(!q.upgraded().shown.contains(&Category::Audio));
+        let rows = [row("song.wav"), row("x.zip")];
+        assert_eq!(order(&rows, "", &p.shown, IMAGE_EXTS, MOVIE_EXTS, crate::prefs::SortKey::Name, true, false), vec![0]);
+    }
 }

@@ -81,6 +81,9 @@ pub struct Prefs {
     pub warned_commit: bool,
     pub warned_delete: bool,
     pub splash_seen: bool,
+    /// The "audio files" category has been switched on once (it is new:
+    /// prefs saved before it existed get it shown on their next load).
+    pub audio_added: bool,
 }
 
 impl Default for Prefs {
@@ -110,6 +113,7 @@ impl Default for Prefs {
             warned_commit: false,
             warned_delete: false,
             splash_seen: false,
+            audio_added: false,
         }
     }
 }
@@ -124,7 +128,17 @@ pub fn dir() -> PathBuf {
 
 impl Prefs {
     pub fn load() -> Self {
-        std::fs::read_to_string(dir().join("prefs.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+        let p: Self = std::fs::read_to_string(dir().join("prefs.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        p.upgraded()
+    }
+
+    /// Prefs from before a category existed: the new one shown once.
+    pub fn upgraded(mut self) -> Self {
+        if !self.audio_added {
+            self.shown.insert(Category::Audio);
+            self.audio_added = true;
+        }
+        self
     }
     pub fn save(&self) {
         let d = dir();
